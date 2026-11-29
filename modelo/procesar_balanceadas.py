@@ -34,6 +34,7 @@ for semilla in SEMILLAS:
 
         with PcapReader(str(archivo)) as captura:
             for p in captura:
+
                 if IP not in p or TCP not in p:
                     continue
 
