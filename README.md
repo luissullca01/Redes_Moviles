@@ -1,51 +1,110 @@
-# Prototipo experimental de análisis de tráfico DNS over HTTPS (DoH)
+# Prototipo DoH: clasificación experimental con Random Forest
 
-**Proyecto académico — laboratorio de redes y aprendizaje automático**
+Este proyecto académico implementa una demostración de **generación de tráfico DNS over HTTPS (DoH)**, servidor de prueba, captura mediante **Scapy** y clasificación mediante **Random Forest**. El detector observa metadatos de TCP cifrado: **no descifra las consultas DNS**.
 
-> **Estado del repositorio:** documentación inicial. Los códigos originales, las evidencias y los modelos del laboratorio se incorporarán después de revisarlos. Este repositorio todavía **no** contiene una implementación ejecutable completa.
+> **Limitación:** la integración funcional está demostrada, pero los modelos aún no detectan túneles DoH maliciosos reales de manera fiable. La exactitud experimental fue 47,83 % para el modelo de 5 segmentos y 50 % para el de 10.
 
-## Objetivo
+## Arquitectura
 
-Implementar y evaluar un prototipo que capture características observables de comunicaciones DNS over HTTPS (DoH) y las clasifique experimentalmente mediante modelos **Random Forest**. El propósito es estudiar patrones de tráfico asociado a datos codificados, **sin descifrar el contenido DNS** en el detector.
+| Componente | Sistema | IP |
+|---|---|---|
+| Generador de consultas experimentales | Kali Linux | `192.168.50.20` |
+| Servidor HTTPS DoH de laboratorio | Ubuntu Linux | `192.168.50.10:443` |
+| Detector Scapy + Random Forest | Ubuntu Linux | captura en interfaz de `192.168.50.10` |
 
-## Entorno del laboratorio
+Kali envía 20 consultas DoH por sesión en modos `legitimo`, `control` o `codificado`. El servidor responde peticiones HTTPS de prueba. El detector analiza segmentos TCP con carga útil, extrae ocho características de ventanas de 5 y 10 segmentos y realiza predicciones por ventana. [Ver diagrama de flujo](docs/diagrama_flujo.md).
 
-| Equipo | Función | Dirección del laboratorio |
-| --- | --- | --- |
-| Kali Linux | Cliente que genera consultas de control y codificadas | `192.168.50.20` |
-| Ubuntu Linux | Servidor DoH local y monitor de tráfico | `192.168.50.10` |
+## Archivos esenciales
 
-Ambos equipos se ejecutan en VMware Workstation y se comunican mediante una red virtual. Las consultas se transportan por HTTPS sobre TCP/443.
+| Archivo | Función |
+|---|---|
+| `generadores/generar_sesion_balanceada.py` | Generación de tráfico en Kali |
+| `servidor/doh_local.py` | Servidor HTTPS DoH de prueba en Ubuntu |
+| `servidor/panel_servidor.py` | Panel visual del servidor |
+| `modelo/procesar_balanceadas.py` | Extracción de características desde PCAP |
+| `modelo/entrenar_balanceado.py` | Entrenamiento y evaluación |
+| `modelo/monitor_doh_vivo.py` | Monitor técnico |
+| `modelo/monitor_doh_demo.py` | Monitor visual de la exposición |
+| `modelo/detector_balanceado_{5,10}_paquetes.pkl` | Modelos entrenados |
+| `dataset/procesado/balanceadas_150.csv` | Dataset procesado |
+| `resultados/metricas_balanceadas_151.csv` | Métricas experimentales |
 
-## Funcionamiento general
+Los demás programas Python se conservarán como pruebas preliminares; algunos requieren archivos de captura que no se incluyen. **Si falta alguno de estos archivos en GitHub, continúa pendiente de carga desde la copia revisada del laboratorio.**
 
-1. Kali genera consultas DoH de control o con información codificada experimentalmente.
-2. Ubuntu recibe y responde las solicitudes mediante el servidor DoH local.
-3. El detector en Ubuntu captura segmentos TCP con Scapy y registra tamaño, dirección y tiempos.
-4. A partir de ventanas de **5** y **10** segmentos con carga útil, obtiene características estadísticas.
-5. Dos modelos Random Forest previamente entrenados producen predicciones: **clase 0** (control/no codificado) y **clase 1** (codificado experimental).
-6. Un monitor presenta las predicciones y un historial de ventanas analizadas.
+## Preparación y ejecución
 
-El servidor puede acceder al contenido tras la terminación TLS; el **detector** analiza metadatos observables y no descifra las consultas.
+En una **instalación nueva** de Ubuntu, coloca este repositorio en `~/DoH-Lab` porque los scripts de entrenamiento usan esa ubicación. **No reemplaces una carpeta `~/DoH-Lab` ya existente.**
 
-## Resultados y limitaciones
+```bash
+# Solo para una instalación nueva sin ~/DoH-Lab
+git clone https://github.com/luissullca01/Redes_Moviles.git ~/DoH-Lab
+cd ~/DoH-Lab
+python3 -m venv modelo/venv
+modelo/venv/bin/pip install -r requirements.txt
+```
 
-La comunicación, captura y generación de predicciones en vivo se demostraron en el laboratorio. En la evaluación experimental preliminar, los modelos mostraron precisión de clasificación limitada (exactitudes cercanas a **47,83 %** y **50,00 %**, respectivamente). **No se ha validado la detección confiable de ataques o túneles DoH maliciosos reales.**
+El servidor requiere un certificado autofirmado local, que **nunca debe subirse al repositorio**:
 
-Los resultados reproducibles y el código usado en esas pruebas se añadirán una vez revisados y verificados.
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
+  -keyout ~/DoH-Lab/servidor/clave.pem \
+  -out ~/DoH-Lab/servidor/certificado.pem \
+  -subj '/CN=192.168.50.10'
+chmod 600 ~/DoH-Lab/servidor/clave.pem
+```
 
-## Código y reproducción
+En **Ubuntu, terminal 1**:
 
-**Pendiente de publicación:** los archivos fuente originales de Kali y Ubuntu, las dependencias, los modelos entrenados y las capturas auténticas. No se han subido todavía, por lo que los siguientes comandos son referencias de ejecución **en el laboratorio original**, no instrucciones para clonar este repositorio vacío.
+```bash
+sudo python3 -u ~/DoH-Lab/servidor/panel_servidor.py
+```
 
-- Servidor (Ubuntu): `sudo python3 -u ~/DoH-Lab/servidor/panel_servidor.py`
-- Monitor (Ubuntu): `sudo ~/DoH-Lab/modelo/venv/bin/python ~/DoH-Lab/modelo/monitor_doh_demo.py`
-- Tráfico de control (Kali): `python3 ~/DoH-Lab/generadores/generar_sesion_balanceada.py control 313`
-- Tráfico codificado (Kali): `python3 ~/DoH-Lab/generadores/generar_sesion_balanceada.py codificado 313`
+En **Ubuntu, terminal 2**:
 
-## Seguridad y publicación
+```bash
+sudo ~/DoH-Lab/modelo/venv/bin/python ~/DoH-Lab/modelo/monitor_doh_demo.py
+```
 
-No publicar claves privadas, contraseñas, certificados privados, entornos virtuales completos, respaldos integrales de máquinas virtuales ni capturas con información no anonimizada. Las exclusiones de `.gitignore` ayudan a evitar inclusiones accidentales, pero **todos los archivos deben revisarse antes de publicarse**.
+En **Kali**, con una copia de `generadores/generar_sesion_balanceada.py` en `~/DoH-Lab/generadores/`:
 
----
-Documentación en preparación para la demostración académica.
+```bash
+python3 ~/DoH-Lab/generadores/generar_sesion_balanceada.py control 313
+python3 ~/DoH-Lab/generadores/generar_sesion_balanceada.py codificado 313
+```
+
+La semilla controla la generación pseudoaleatoria. `control` produce consultas sin datos codificados con longitudes comparables. `codificado` incorpora datos de prueba en nombres DNS mediante Base32 (**codificación, no cifrado**). HTTP 200 verifica la respuesta HTTP, **no** la exactitud del detector.
+
+**Seguridad:** el cliente original utiliza `ssl._create_unverified_context()` para aceptar el certificado de prueba; **no utilizar fuera del laboratorio**. Los scripts usan direcciones fijas y necesitan adaptarse a otras redes. Los archivos `.pkl` son objetos Python serializados; **solo cargar modelos de origen confiable**. No se verificó una instalación reproducible desde cero con versiones fijadas.
+
+## Dataset y evaluación
+
+El CSV experimental contiene **312 ventanas de 18 sesiones** (semillas 301–306; modos legítimo, control y codificado). El entrenamiento principal compara control frente a codificado. Semillas de entrenamiento: **301–304**; evaluación: **305–306**.
+
+| Métrica | 5 segmentos | 10 segmentos |
+|---|---:|---:|
+| Exactitud | 47,83 % | 50,00 % |
+| Precisión clase codificada | 48,15 % | 50,00 % |
+| Recall clase codificada | 56,52 % | 27,27 % |
+| F1 clase codificada | 52,00 % | 35,29 % |
+
+Los modelos muestran importantes limitaciones de generalización. La exclusión de los tres primeros segmentos con carga es una heurística aproximada, no un análisis exacto del handshake TLS. Cada clasificación se calcula por **ventana**, no por ataque real ni por conexión completa.
+
+**Reentrenamiento desde el CSV** (sobrescribe modelos y reportes locales):
+
+```bash
+~/DoH-Lab/modelo/venv/bin/python ~/DoH-Lab/modelo/entrenar_balanceado.py
+```
+
+Los PCAP originales no se publican; reconstruir el CSV desde cero exige nuevas capturas.
+
+## Evidencias visuales
+
+- [Generador Kali](capturas/kali_generador.png)
+- [Servidor Ubuntu](capturas/ubuntu_servidor.png)
+- [Monitor Random Forest](capturas/ubuntu_monitor.png)
+
+Estas imágenes estarán disponibles una vez cargada la carpeta `capturas/`.
+
+## Alcance
+
+Prototipo experimental de redes emuladas. No es una herramienta de detección validada para una red empresarial real. Nunca publicar `clave.pem`, otros secretos, respaldos completos de máquinas virtuales ni capturas con información personal.
