@@ -1,0 +1,36 @@
+# Secretos y certificados del laboratorio
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*clave_privada*
+*private_key*
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+venv/
+.venv/
+modelo/venv/
+pip-wheel-metadata/
+
+# Capturas crudas y respaldos (revisar antes de compartir)
+*.pcap
+*.pcapng
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*respaldo*
+*.log
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
