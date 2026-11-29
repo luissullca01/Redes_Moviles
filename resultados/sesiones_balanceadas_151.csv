@@ -1,0 +1,13 @@
+sesion,semilla,modo,etiqueta,probabilidad_media,ventanas,prediccion,modelo_ventana
+balance_codificado_305,305,codificado,1,0.503099071247357,11,1,5
+balance_codificado_306,306,codificado,1,0.5089845746407486,12,1,5
+balance_control_305,305,control,0,0.4997616155777493,11,0,5
+balance_control_306,306,control,0,0.5090887413074153,12,1,5
+balance_legitimo_305,305,legitimo,0,0.4880509552605386,11,0,5
+balance_legitimo_306,306,legitimo,0,0.4887411341679413,12,0,5
+balance_codificado_305,305,codificado,1,0.48641542199630433,5,0,10
+balance_codificado_306,306,codificado,1,0.4784321620191719,6,0,10
+balance_control_305,305,control,0,0.48610660271101447,5,0,10
+balance_control_306,306,control,0,0.4784321620191719,6,0,10
+balance_legitimo_305,305,legitimo,0,0.49660296196178544,5,0,10
+balance_legitimo_306,306,legitimo,0,0.4903224852036127,6,0,10
